@@ -38,6 +38,8 @@ js/                   ES modules — main.js is the entry point and wires the re
                         search.js / palette.js  workspace search, Quick Open, palette
                         actions.js              delegated data-act handlers
                         boot.js                 boot sequence, taglines, DEV toggle
+                        theme.js                colour themes (Preferences: Color Theme)
+                        glyphs.js / markers.js  living background, sliding tab/file markers
 json/                 Content data (projects, tools, site history, taglines)
 assets/               Favicons, logo
 img/                  Site images

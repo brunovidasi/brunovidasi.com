@@ -15,7 +15,8 @@ import { toggleIntroCodeComment } from './panels.js';
 import { openWorkspaceSearch, focusExplorer } from './search.js';
 import {
   openQuickOpen, closeQuickOpen, isQuickOpenOpen,
-  openCommandPalette, closeCommandPalette, isCommandPaletteOpen
+  openCommandPalette, closeCommandPalette, isCommandPaletteOpen,
+  closeThemePicker, isThemePickerOpen
 } from './palette.js';
 import { openShortcutsModal, closeShortcutsModal, isShortcutsModalOpen } from './help-modal.js';
 
@@ -54,6 +55,7 @@ const SHORTCUTS = [
 function closeTopmostOverlay(){
   if(isQuickOpenOpen()) closeQuickOpen();
   else if(isCommandPaletteOpen()) closeCommandPalette();
+  else if(isThemePickerOpen()) closeThemePicker();
   else if(isShortcutsModalOpen()) closeShortcutsModal();
   else closeTabContextMenu();
 }

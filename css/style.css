@@ -70,21 +70,54 @@
 /* ==========================================================================
    2. Design tokens
    Colours and font stacks. Every other colour in this file should resolve to one of these.
+   The themes only change these tokens; js/theme.js lists and switches them.
    ========================================================================== */
 
+/* Amber, the default */
 :root {
-  --bg: #0b0e0c;
-  --panel: #121613;
-  --panel-2: #171c18;
-  --line: #23291f;
-  --text: #c8d1c4;
-  --muted: #6f7a68;
+  --bg: #090c0a;
+  --panel: #0f1311;
+  --panel-2: #161b18;
+  --line: #242b26;
+  --text: #d5ddd1;
+  --title: #f4f6f0;
+  --muted: #8d9888;
+  --faint: #4d574b;
   --accent: #ffb454;
-  --accent-dim: #a67638;
-  --ok: #8fd19e;
+  --accent-dim: #c48b45;
+  --on-accent: #14120c;
+  --ok: #97d9a6;
   --err: #ff8383;
   --mono: 'JetBrains Mono', monospace;
   --sans: 'Inter', sans-serif;
+}
+
+[data-theme="lime"] {
+  --bg: #0b0b0b;
+  --panel: #111111;
+  --panel-2: #191919;
+  --line: #2a2a2a;
+  --text: #dededa;
+  --title: #f2f2ed;
+  --muted: #96968f;
+  --faint: #55554f;
+  --accent: #c6ff3a;
+  --accent-dim: #94bd30;
+  --ok: #a5dcc4;
+}
+
+[data-theme="bottle"] {
+  --bg: #10291f;
+  --panel: #0b2018;
+  --panel-2: #163529;
+  --line: #27493a;
+  --text: #dfeae0;
+  --title: #f6f8ee;
+  --muted: #9ab5a5;
+  --faint: #55776a;
+  --accent: #ffbe5c;
+  --accent-dim: #cc974a;
+  --ok: #a4e6b4;
 }
 
 /* ==========================================================================
@@ -148,7 +181,7 @@ body.mobile-nav-locked {
 }
 
 .lineno {
-  color: #3a4136;
+  color: var(--faint);
   user-select: none;
   margin-right: 18px;
   display: inline-block;
@@ -190,7 +223,7 @@ code.block {
 
 h2.sect {
   font-family: var(--sans);
-  color: #eef1ea;
+  color: var(--title);
   font-size: 22px;
   margin: 0 0 26px;
 }
@@ -236,9 +269,8 @@ h2.sect .brk {
 .kw-pill {
   font-family: var(--mono);
   font-size: 12.5px;
-  color: var(--accent);
-  background: rgba(255,180,84,0.08);
-  border: 1px solid var(--accent-dim);
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   border-radius: 4px;
   padding: 1px 6px;
 }
@@ -563,12 +595,25 @@ h2.sect .brk {
   display: none;
 }
 
+/* Its own stacking context, so the glyphs sit behind everything in it. */
 .main {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* The living background, drawn by js/glyphs.js. */
+#glyphs {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .editor {
@@ -584,14 +629,41 @@ h2.sect .brk {
 
 .panel.active {
   display: block;
-  animation: fadein .25s ease;
+}
+
+/* A panel's blocks rise in one after another. */
+.panel.active > * {
+  animation: rise .5s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+.panel.active > :nth-child(2) {
+  animation-delay: .05s;
+}
+
+.panel.active > :nth-child(3) {
+  animation-delay: .1s;
+}
+
+.panel.active > :nth-child(4) {
+  animation-delay: .15s;
+}
+
+.panel.active > :nth-child(n + 5) {
+  animation-delay: .2s;
 }
 
 /* The panel that's in the HTML already open skips the fade: it's under the
    boot screen anyway, and an element at opacity 0 doesn't count as painted,
    so fading it would delay the "page loaded" (LCP) time. */
-.panel.active.no-fade {
+.panel.active.no-fade > * {
   animation: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
 @keyframes fadein {
@@ -873,8 +945,34 @@ h2.sect .brk {
 }
 
 .tree-item.active {
-  background: var(--panel-2);
   color: var(--accent);
+}
+
+/* Slides to the active file; placed by js/markers.js. */
+.file-marker {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  pointer-events: none;
+  transition: transform .38s cubic-bezier(.3, 1.25, .4, 1);
+}
+
+.file-marker::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+#fileTree {
+  position: relative;
 }
 
 .tree-item .caret {
@@ -940,8 +1038,17 @@ h2.sect .brk {
 .tab.active {
   color: var(--text);
   background: var(--panel-2);
-  border-top: 2px solid var(--accent);
-  padding-top: 7px;
+}
+
+/* Slides to the active tab; placed by js/markers.js. */
+.tab-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transition: transform .38s cubic-bezier(.3, 1, .3, 1), width .38s cubic-bezier(.3, 1, .3, 1);
 }
 
 .tab.preview {
@@ -1134,7 +1241,7 @@ h2.sect .brk {
 
 .search-match-text {
   color: var(--accent);
-  background: rgba(255, 180, 84, .15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
   border-radius: 2px;
 }
 
@@ -1172,6 +1279,11 @@ h2.sect .brk {
 
 .quick-open-backdrop.show {
   display: flex;
+}
+
+/* The theme picker leaves the site undimmed, since it is previewing it. */
+.quick-open-backdrop--clear {
+  background: none;
 }
 
 .quick-open {
@@ -1701,16 +1813,29 @@ h2.sect .brk {
 
 .statusbar {
   height: 26px;
-  background: var(--accent-dim);
-  color: #1a1408;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-family: var(--sans);
   font-size: 11.5px;
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 14px;
+  padding: 0 14px 0 0;
   position: sticky;
   bottom: 0;
+}
+
+/* Like VS Code's remote indicator: the one coloured cell. */
+.statusbar > span:first-child {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 .statusbar-credit {
@@ -1719,6 +1844,7 @@ h2.sect .brk {
 
 .statusbar b {
   font-weight: 700;
+  color: var(--text);
 }
 
 .statusbar a {
@@ -1736,13 +1862,12 @@ h2.sect .brk {
   letter-spacing: .04em;
   padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(0,0,0,0.18);
-  border: 1px solid rgba(0,0,0,0.25);
+  border: 1px solid var(--line);
   transition: background .15s;
 }
 
 .dev-toggle:hover {
-  background: rgba(0,0,0,0.3);
+  background: var(--panel-2);
 }
 
 .statusbar-help {
@@ -1758,7 +1883,7 @@ h2.sect .brk {
 }
 
 .dev-toggle.on {
-  background: #1a1408;
+  background: var(--panel-2);
   color: var(--accent);
 }
 
@@ -2128,11 +2253,48 @@ body.tool-tab-lock {
   width: 12px;
   height: 12px;
   left: -7px;
-  box-shadow: 0 0 8px rgba(255,180,84,.5);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .commit.featured .msg {
   color: var(--accent);
+}
+
+/* The branch draws itself down the page as it scrolls. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(#panel-experience, #panel-education) .commit::after {
+      content: '';
+      position: absolute;
+      left: -2px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--accent);
+      transform-origin: 0 0;
+      animation: branch-grow linear both;
+      animation-timeline: view(block 0% 28%);
+      animation-range: entry-crossing 0% entry-crossing 100%;
+    }
+
+    :is(#panel-experience, #panel-education) .commit::before {
+      z-index: 1;
+      animation: branch-node linear both;
+      animation-timeline: view(block 0% 28%);
+      animation-range: entry-crossing 0% entry-crossing 40px;
+    }
+  }
+}
+
+@keyframes branch-grow {
+  from { transform: scaleY(0); }
+}
+
+@keyframes branch-node {
+  to {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
 }
 
 /* ---- Section intro & stack pills ----------------------------------------- */
@@ -2160,11 +2322,10 @@ body.tool-tab-lock {
 .stack-pill {
   font-family: var(--sans);
   font-size: 11px;
-  color: var(--accent);
-  border: 1px solid var(--accent-dim);
+  color: var(--text);
   border-radius: 12px;
   padding: 3px 10px;
-  background: rgba(255,180,84,0.06);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 /* ---- Related project chips ----------------------------------------------- */
@@ -2239,16 +2400,20 @@ body.tool-tab-lock {
 
 h1.hero {
   font-family: var(--sans);
-  font-weight: 700;
-  font-size: 36px;
-  margin: 26px 0 30px;
-  color: #eef1ea;
-  line-height: 1.4;
+  font-weight: 650;
+  font-size: clamp(32px, 3.1vw, 48px);
+  letter-spacing: -.028em;
+  line-height: 1.14;
+  /* Room for a two-line tagline, so typing one never pushes the code down. */
+  min-height: 3.42em;
+  max-width: 21em;
+  margin: 14px 0 26px;
+  color: var(--title);
 }
 
 .hero .fixed-part {
   display: block;
-  color: #eef1ea;
+  color: var(--title);
 }
 
 .wave-emoji {
@@ -2550,7 +2715,7 @@ h1.hero {
   font-weight: 700;
   letter-spacing: .05em;
   text-transform: uppercase;
-  color: #1a1408;
+  color: var(--on-accent);
   background: var(--accent);
   border-radius: 10px;
   padding: 2px 8px;
@@ -3043,9 +3208,20 @@ h1.hero {
 
 .website-status {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--sans);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
+}
+
+.website-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .website-status--live {
@@ -3054,6 +3230,11 @@ h1.hero {
 
 .website-status--offline {
   color: var(--muted);
+}
+
+.website-status--offline::before {
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 /* ---- Thumbnail ----------------------------------------------------------- */
@@ -3098,23 +3279,6 @@ h1.hero {
 .website-thumb-scroll {
   width: 100%;
   height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.2) transparent;
-}
-
-.website-thumb-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.website-thumb-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,.2);
-  border-radius: 3px;
-}
-
-.website-thumb-scroll::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 .website-thumb img {
@@ -3235,6 +3399,134 @@ h1.hero {
 
 .website-foot .doc-actions {
   flex-wrap: wrap;
+}
+
+/* ---- Gliding screenshots -------------------------------------------------- */
+
+/* The frame is `clip`, not `hidden`: `hidden` would make it a scroll container,
+   and the drift below has to follow the editor's scrolling, not its own. */
+.website-card--site {
+  overflow: clip;
+  border-radius: 12px;
+  transition: border-color .25s ease, box-shadow .35s ease;
+}
+
+.tools-grid[data-category="websites"],
+.tools-grid[data-category="web-systems"] {
+  gap: 28px 20px;
+}
+
+.tools-grid .website-card--site {
+  flex-basis: calc(50% - 10px);
+}
+
+.website-card--site .website-thumb {
+  height: auto;
+  /* Without this the frame grows to the height of the screenshot. */
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  overflow: clip;
+}
+
+.website-card--site .website-thumb:not(.thumb-contain) .website-thumb-img {
+  min-height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.website-card--site .doc-name {
+  font-weight: 600;
+}
+
+.website-card--site .website-chrome {
+  position: relative;
+}
+
+.website-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 2;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+@media (hover: hover) {
+  .website-card--site:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 18px 50px -18px rgba(0, 0, 0, .8);
+  }
+}
+
+/* Every screenshot drifts a little as the list scrolls past. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .website-card--site .website-thumb:not(.thumb-contain) .website-thumb-scroll {
+      animation: shot-pan linear both;
+      animation-timeline: view();
+      animation-range: cover 45% cover 100%;
+    }
+  }
+}
+
+@keyframes shot-pan {
+  to { transform: translateY(calc(var(--pan, 0px) * -1)); }
+}
+
+/* A lead card takes the whole row, screenshot beside text. */
+@media (min-width: 1100px) {
+  .tools-grid .website-card--lead:not(.minimized) {
+    flex-basis: 100%;
+    display: grid;
+    grid-template: auto 1fr / 62% 1fr;
+  }
+
+  .website-card--lead .website-chrome {
+    grid-column: 1 / -1;
+  }
+
+  .website-card--lead .website-body {
+    padding: 26px 28px;
+  }
+
+  .website-card--lead .doc-name {
+    font-size: 24px;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+  }
+
+  .website-card--lead .website-year {
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .website-card--lead .tool-desc {
+    font-size: 14px;
+    -webkit-line-clamp: 7;
+    line-clamp: 7;
+  }
+}
+
+/* A card's screenshot becoming the detail view's, and back. */
+::view-transition-group(root) {
+  animation-duration: .3s;
+}
+
+::view-transition-group(project-shot) {
+  animation-duration: .5s;
+  animation-timing-function: cubic-bezier(.3, .9, .2, 1);
+}
+
+::view-transition-old(project-shot),
+::view-transition-new(project-shot) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  overflow: clip;
 }
 
 /* ---- Detail view --------------------------------------------------------- */
@@ -3670,7 +3962,7 @@ h1.hero {
   font-family: var(--sans);
   font-size: 16px;
   font-weight: 600;
-  color: #eef1ea;
+  color: var(--title);
   min-width: 160px;
 }
 
@@ -3997,7 +4289,7 @@ h1.hero {
   font-weight: 600;
   background: var(--accent);
   border: none;
-  color: #1a1408;
+  color: var(--on-accent);
   padding: 8px 18px;
   border-radius: 20px;
   cursor: pointer;
@@ -4160,9 +4452,9 @@ h1.hero {
   visibility: hidden;
 }
 
-.gh-day[data-level="1"] { background: rgba(255, 180, 84, .25); }
-.gh-day[data-level="2"] { background: rgba(255, 180, 84, .5); }
-.gh-day[data-level="3"] { background: rgba(255, 180, 84, .75); }
+.gh-day[data-level="1"] { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.gh-day[data-level="2"] { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.gh-day[data-level="3"] { background: color-mix(in srgb, var(--accent) 75%, transparent); }
 .gh-day[data-level="4"] { background: var(--accent); }
 
 .gh-legend {
@@ -4331,9 +4623,15 @@ h1.hero {
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
+  .panel.active > *,
   .website-detail-inner,
   .website-list-view.pane-enter {
     animation: none;
+  }
+
+  .file-marker,
+  .tab-marker {
+    transition: none;
   }
 }
 
@@ -4443,6 +4741,19 @@ h1.hero {
     z-index: 44;
   }
 
+  /* The bar is sticky here, so the active tab carries its own marker. */
+  .tab-marker {
+    display: none;
+  }
+
+  .tab.active {
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+
+  #glyphs {
+    display: none;
+  }
+
   /* Quick Open & Command Palette */
   .quick-open-backdrop {
     padding-top: 6vh;
@@ -4501,6 +4812,10 @@ h1.hero {
   /* Panel: intro.js */
   h1.hero {
     font-size: 26px;
+    letter-spacing: -.02em;
+    line-height: 1.4;
+    min-height: 0;
+    margin: 26px 0 30px;
   }
 
   /* Panel: README.md (about) */
@@ -4530,7 +4845,8 @@ h1.hero {
     flex-direction: column;
   }
 
-  .website-card {
+  .website-card,
+  .tools-grid .website-card--site {
     flex-basis: 100%;
   }
 

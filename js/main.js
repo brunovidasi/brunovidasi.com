@@ -29,6 +29,9 @@ import { initPalette } from './palette.js';
 import { initHelpModal } from './help-modal.js';
 import { initKeyboard } from './keyboard.js';
 import { startBoot, initDevToggle } from './boot.js';
+import { initTheme } from './theme.js';
+import { initGlyphs } from './glyphs.js';
+import { initMarkers } from './markers.js';
 
 /** Fills the figures the copy quotes, so neither goes stale. */
 function fillDynamicFigures(){
@@ -48,6 +51,7 @@ function main(){
   initActions();
   registerActions({ 'open-file': (el, [id]) => openFile(id) });
 
+  initTheme();
   initShell();
   initExplorer();
   initTabs();
@@ -69,6 +73,8 @@ function main(){
   renderExplorer();
   renderTabs();
   showActivePanel();
+  initGlyphs();
+  initMarkers();
   if(wantsFullscreenView()) enterFullscreenView();
 
   // Kick the project JSON off before the boot animation, not after, so the

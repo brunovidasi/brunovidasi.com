@@ -16,7 +16,7 @@ import { escapeHtml, slugify, flashElement } from './utils.js';
 import { act, registerActions } from './actions.js';
 import { renderToolCard, renderTimelineCard, renderCaseCard, renderMiniGameCard, carouselGoto, carouselNav } from './cards.js';
 import {
-  renderWebsiteCard, renderWebsiteDetail, setupWebsiteHoverGifs,
+  renderWebsiteCard, renderWebsiteDetail, setupWebsiteGlide,
   initWebsiteFilters, filterWebsitesToCompany, websiteFilterCompany
 } from './websites.js';
 import { openFile, renderTabs } from './tabs.js';
@@ -226,7 +226,7 @@ export function initProjects(){
     await renderGrids(projectGrids, byCategory);
     updateToolCounts(byCategory);
     updateCategoryMeta(byCategory);
-    setupWebsiteHoverGifs();
+    setupWebsiteGlide();
     watchGameFrames();
     renderExplorer();
 

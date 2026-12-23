@@ -12,6 +12,7 @@ import { bootLines, bioText, yearsExperience } from './config.js';
 import { state } from './state.js';
 import { typoFor } from './typing.js';
 import { isDevMode, isLocalhost } from './router.js';
+import { revealGlyphs } from './glyphs.js';
 
 // ---- Boot text ------------------------------------------------------------
 
@@ -88,6 +89,7 @@ function showRain(){
 
 /** The app is already painted under the boot screen; this just starts it moving. */
 function revealApp(){
+  revealGlyphs();
   startCyclingTagline();
 }
 

@@ -6,7 +6,7 @@
 // the URL as `?p=<id>` so a detail view is linkable.
 // ==========================================================================
 
-import { WEBSITE_CATEGORY_LABELS, WEBSITE_CATEGORY_TAGS } from './config.js';
+import { MOBILE_BREAKPOINT, WEBSITE_CATEGORY_LABELS, WEBSITE_CATEGORY_TAGS } from './config.js';
 import { state, websiteDetailIds, websiteItemsByCategory, websiteSectKeys, websiteDetailWasOpen } from './state.js';
 import { escapeHtml, slugify } from './utils.js';
 import { humanTypeSect } from './typing.js';
@@ -16,11 +16,22 @@ import { updatePath, pushWebsiteDetailPath } from './router.js';
 import { showActivePanel } from './panels.js';
 import { openFile } from './tabs.js';
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
 // ---- Filtering ------------------------------------------------------------
 
 /** Anything without a client is shown as freelance work rather than "Personal". */
 export function websiteFilterCompany(company){
   return (!company || company === 'Personal') ? 'Freelance' : company;
+}
+
+/**
+ * Which cards take a full row. One when the count is odd and two when it is
+ * even, so the pairs in between never leave a gap.
+ */
+function leadCardIndexes(count){
+  if(count % 2) return [0];
+  return count > 7 ? [0, 3] : [];
 }
 
 function applyWebsiteFilters(category){
@@ -32,17 +43,19 @@ function applyWebsiteFilters(category){
   // A card left minimized would be re-shown at the wrong height by the filter.
   grid.querySelectorAll('.website-card.minimized').forEach(card => card.classList.remove('minimized'));
 
-  let visibleCount = 0;
+  const visibleCards = [];
   grid.querySelectorAll('.website-card').forEach(card => {
     const statusMatch = status === 'all' || card.dataset.status === status;
     const companyMatch = company === 'all' || card.dataset.company === company;
     const visible = statusMatch && companyMatch;
     card.style.display = visible ? '' : 'none';
-    if(visible) visibleCount++;
+    card.classList.remove('website-card--lead');
+    if(visible) visibleCards.push(card);
   });
+  leadCardIndexes(visibleCards.length).forEach(i => visibleCards[i].classList.add('website-card--lead'));
 
   let emptyNote = grid.querySelector('.website-filter-empty');
-  if(visibleCount === 0){
+  if(visibleCards.length === 0){
     if(!emptyNote){
       emptyNote = document.createElement('div');
       emptyNote.className = 'website-filter-empty grid-empty-note';
@@ -77,7 +90,7 @@ export function renderWebsiteCompanyFilters(category, items){
   const select = document.getElementById('webCompanySelect-' + category);
   if(!select) return;
   const companies = [...new Set(items.map(p => websiteFilterCompany(p.company)))].sort();
-  select.innerHTML = ['<option value="all">🏢 All Companies</option>']
+  select.innerHTML = ['<option value="all">All companies</option>']
     .concat(companies.map(c => `<option value="${slugify(c)}">${escapeHtml(c)}</option>`))
     .join('');
 }
@@ -108,13 +121,43 @@ function closeWebsiteDetail(category){
   websiteDetailIds[category] = null;
   showActivePanel();
   updatePath(category);
-  scrollEditorToTop();
+}
+
+/** On a phone the page scrolls rather than the editor. */
+function editorScroller(){
+  return matchMedia(MOBILE_BREAKPOINT).matches ? document.scrollingElement : document.getElementById('editorArea');
 }
 
 function scrollEditorToTop(){
-  const editor = document.getElementById('editorArea');
-  if(editor) editor.scrollTop = 0;
+  editorScroller().scrollTop = 0;
 }
+
+/** Category -> how far down its list was when a project was opened from it. */
+const listScrollTop = {};
+
+/**
+ * Runs `change`, morphing one screenshot into another where the browser can.
+ * `findFrom` is called before the change and `findTo` after it.
+ */
+function morphScreenshot(findFrom, change, findTo){
+  if(!document.startViewTransition || calm.matches){
+    change();
+    return;
+  }
+  const from = findFrom();
+  let to = null;
+  if(from) from.style.viewTransitionName = 'project-shot';
+  const transition = document.startViewTransition(()=>{
+    if(from) from.style.viewTransitionName = '';
+    change();
+    to = findTo();
+    if(to) to.style.viewTransitionName = 'project-shot';
+  });
+  transition.finished.finally(()=>{ if(to) to.style.viewTransitionName = ''; });
+}
+
+const cardShot = (id)=> document.querySelector(`#project-${CSS.escape(id)} .website-thumb`);
+const detailShot = (id)=> document.querySelector(`#websiteDetail-${CSS.escape(id)} .website-thumb`);
 
 function toggleWebsiteDetailFocus(id){
   const card = document.getElementById('websiteDetail-' + id);
@@ -136,8 +179,7 @@ function websiteViewModel(project, category){
   // Raw, not escaped: it is only ever passed through act(), which escapes.
   const visitTargetUrl = status === 'live' ? (project.live || '') : (project.archiveUrl || '');
   const techList = Array.isArray(project.tech) ? project.tech : [];
-  const thumbSrc = project.screenshot || project.screenshotGif;
-  const enableHoverGif = !!(project.screenshot && project.screenshotGif);
+  const thumbSrc = project.screenshot;
 
   return {
     title,
@@ -156,7 +198,7 @@ function websiteViewModel(project, category){
       ? `<div class="website-tech">${techList.map(t => `<span class="kw-pill">${escapeHtml(t)}</span>`).join('')}</div>`
       : '',
     thumbHtml: thumbSrc
-      ? `<img class="website-thumb-img" src="${escapeHtml(thumbSrc)}" alt="${title} screenshot" loading="lazy"${enableHoverGif ? ` data-static-src="${escapeHtml(project.screenshot)}" data-gif-src="${escapeHtml(project.screenshotGif)}"` : ''}>`
+      ? `<img class="website-thumb-img" src="${escapeHtml(thumbSrc)}" alt="${title} screenshot" loading="lazy">`
       : `<span class="website-thumb-icon">${project.icon ? escapeHtml(project.icon) : '🌐'}</span>`,
     overlayHtml: showStatus && status === 'offline' && !isArchived
       ? '<div class="website-offline-overlay">🕸️ No longer live</div>'
@@ -170,9 +212,8 @@ function websiteViewModel(project, category){
     pdfHtml: project.pdf
       ? `<a class="doc-btn" href="${escapeHtml(project.pdf)}" target="_blank" rel="noopener">${ICON_PDF_SVG}Read thesis</a>`
       : '',
-    lockHtml: showStatus ? `<span class="website-lock">${status === 'live' ? '🔒' : '⚠️'}</span>` : '',
     statusBadgeHtml: showStatus
-      ? `<span class="website-status website-status--${status}">${status === 'live' ? '🟢 Live' : '⚫ Offline'}</span>`
+      ? `<span class="website-status website-status--${status}">${status === 'live' ? 'Live' : 'Retired'}</span>`
       : ''
   };
 }
@@ -191,8 +232,9 @@ export function renderWebsiteCard(project, _sameYearAsPrevious, category){
     <div class="website-card website-card--site" id="project-${project.id}" data-status="${vm.status}" data-company="${companySlug}"${vm.isArchived ? ' data-archived="true"' : ''}>
       <div class="website-chrome">
         <span class="website-dot r"${act('card-minimize', project.id)} title="Minimize"></span><span class="website-dot y"${act('card-minimize', project.id)} title="Minimize"></span><span class="website-dot g"${detailAttrs} title="View project"></span>
-        <div class="website-urlbar">${vm.lockHtml}${vm.urlHtml}</div>
+        <div class="website-urlbar">${vm.urlHtml}</div>
         ${vm.statusBadgeHtml}
+        <i class="website-progress"></i>
       </div>
       <div class="website-thumb${vm.thumbSrc ? '' : ' placeholder'}${vm.containThumb ? ' thumb-contain' : ''}" tabindex="0" role="button" aria-label="View ${vm.title} project details"${detailAttrs}>
         <div class="website-thumb-scroll">
@@ -242,7 +284,7 @@ function renderWebsiteDetailHtml(project, category){
         <div class="website-detail-media">
           <div class="website-chrome">
             <span class="website-dot r"${act('close-website-detail', category)} title="Back"></span><span class="website-dot y"${act('website-detail-focus', project.id)} title="Toggle screenshot size"></span>${greenDotHtml}
-            <div class="website-urlbar">${vm.lockHtml}${vm.urlHtml}</div>
+            <div class="website-urlbar">${vm.urlHtml}</div>
             ${vm.statusBadgeHtml}
           </div>
           <div class="website-thumb website-detail-thumb${vm.thumbSrc ? '' : ' placeholder'}${vm.containThumb ? ' thumb-contain' : ''}">
@@ -330,6 +372,7 @@ export function renderWebsiteDetail(category){
 
   if(!detailId){
     listView.style.display = '';
+    if(wasOpen) editorScroller().scrollTop = listScrollTop[category] || 0;
     // Only animate the list back in when returning from a detail view, not on
     // every panel visit.
     if(wasOpen){
@@ -343,6 +386,10 @@ export function renderWebsiteDetail(category){
     return;
   }
 
+  if(!wasOpen){
+    listScrollTop[category] = editorScroller().scrollTop;
+    scrollEditorToTop();
+  }
   listView.style.display = 'none';
   detailView.classList.add('active');
   const items = websiteItemsByCategory[category] || [];
@@ -358,16 +405,65 @@ export function renderWebsiteDetail(category){
   }
 
   detailView.innerHTML = renderWebsiteDetailHtml(project, category);
-  setupWebsiteHoverGifs(detailView);
 }
 
-/** Swaps a card's still screenshot for its animated version on hover. */
-export function setupWebsiteHoverGifs(root){
-  (root || document).querySelectorAll('.website-thumb-img[data-gif-src]').forEach(img => {
-    const thumb = img.closest('.website-thumb');
-    if(!thumb) return;
-    thumb.addEventListener('mouseenter', ()=> { img.src = img.dataset.gifSrc; });
-    thumb.addEventListener('mouseleave', ()=> { img.src = img.dataset.staticSrc; });
+// ---- Gliding screenshots --------------------------------------------------
+
+/** How fast a screenshot travels, and the limits on how long one may take. */
+const GLIDE_PX_PER_SECOND = 380;
+const GLIDE_SECONDS = { min: 1.4, max: 11 };
+/** How far a card's screenshot drifts by itself as the list scrolls past. */
+const PAN_PX = 56;
+
+/**
+ * Hovering or focusing a card scrolls its full-page screenshot through the
+ * frame, with a progress line under the address bar. On touch screens the card
+ * in the middle of the screen plays instead.
+ */
+export function setupWebsiteGlide(){
+  document.querySelectorAll('.website-card--site').forEach(card => {
+    const thumb = card.querySelector('.website-thumb');
+    const img = card.querySelector('.website-thumb-img');
+    if(!img || thumb.classList.contains('thumb-contain')) return;
+    const progress = card.querySelector('.website-progress');
+    let playing = false;
+
+    const travel = ()=> Math.max(0, img.offsetHeight - thumb.clientHeight);
+    const move = (transition, imgTransform, barTransform)=>{
+      img.style.transition = progress.style.transition = transition;
+      img.style.transform = imgTransform;
+      progress.style.transform = barTransform;
+    };
+
+    function play(){
+      playing = true;
+      const pan = calm.matches ? 0 : Math.min(PAN_PX, travel());
+      const distance = travel() - pan;
+      // Still loading: the load handler below starts it.
+      if(!img.complete || calm.matches || distance < 16) return;
+      const seconds = Math.min(GLIDE_SECONDS.max, Math.max(GLIDE_SECONDS.min, distance / GLIDE_PX_PER_SECOND));
+      move(`transform ${seconds}s cubic-bezier(.35, .05, .45, 1)`, `translateY(${-distance}px)`, 'scaleX(1)');
+    }
+    function stop(){
+      playing = false;
+      move('transform .7s cubic-bezier(.3, .9, .3, 1)', '', '');
+    }
+    const measure = ()=> thumb.style.setProperty('--pan', Math.min(PAN_PX, travel()) + 'px');
+
+    img.addEventListener('load', ()=>{
+      measure();
+      if(playing) play();
+    });
+    new ResizeObserver(measure).observe(thumb);
+
+    if(matchMedia('(hover: hover)').matches){
+      thumb.addEventListener('pointerenter', play);
+      thumb.addEventListener('pointerleave', stop);
+      thumb.addEventListener('focus', ()=>{ if(thumb.matches(':focus-visible')) play(); });
+      thumb.addEventListener('blur', stop);
+    } else {
+      new IntersectionObserver(([entry])=> entry.isIntersecting ? play() : stop(), { rootMargin: '-42% 0px' }).observe(thumb);
+    }
   });
 }
 
@@ -377,7 +473,10 @@ export function initWebsites(){
   registerActions({
     'filter-websites':      (el, [category, status]) => filterWebsites(category, status, el),
     'website-detail':       (el, [category, id]) => showWebsiteDetail(category, id),
-    'close-website-detail': (el, [category]) => closeWebsiteDetail(category),
+    'close-website-detail': (el, [category]) => {
+      const id = websiteDetailIds[category];
+      morphScreenshot(()=> detailShot(id), ()=> closeWebsiteDetail(category), ()=> cardShot(id));
+    },
     'website-detail-focus': (el, [id]) => toggleWebsiteDetailFocus(id)
   });
   registerActions({
@@ -390,6 +489,10 @@ export function initWebsites(){
  * skills.json), so open the owning tab first when we are not already on it.
  */
 function showWebsiteDetail(category, id){
-  if(state.activeId !== category) openFile(category);
-  openWebsiteDetail(category, id);
+  if(state.activeId !== category){
+    openFile(category);
+    openWebsiteDetail(category, id);
+    return;
+  }
+  morphScreenshot(()=> cardShot(id), ()=> openWebsiteDetail(category, id), ()=> detailShot(id));
 }

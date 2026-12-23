@@ -14,6 +14,7 @@ import { toggleExplorer } from './shell.js';
 import { toggleBottomPanel } from './bottom-panel.js';
 import { openShortcutsModal } from './help-modal.js';
 import { SOCIAL_LINKS } from './config.js';
+import { THEMES, currentTheme, previewTheme, setTheme } from './theme.js';
 
 /** Quick Open caps its list; the command list is short enough to show whole. */
 const MAX_QUICK_OPEN_ROWS = 50;
@@ -24,8 +25,10 @@ const MAX_QUICK_OPEN_ROWS = 50;
  * @param getMatches  (query) -> [{ item, indices }], already sorted
  * @param renderRow   (match) -> the row's inner HTML
  * @param onPick      (item) -> void, called after the modal closes
+ * @param onSelect    (item) -> void, optional: the highlighted row changed
+ * @param onCancel    () -> void, optional: closed without picking anything
  */
-function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, onPick, emptyMessage }){
+function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, onPick, onSelect, onCancel, emptyMessage }){
   const backdrop = document.getElementById(backdropId);
   const input = document.getElementById(inputId);
   const resultsEl = document.getElementById(resultsId);
@@ -47,6 +50,12 @@ function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, o
     backdrop.classList.remove('show');
   }
 
+  function cancel(){
+    if(!isOpen()) return;
+    close();
+    if(onCancel) onCancel();
+  }
+
   function render(query){
     const matches = getMatches(query.trim());
     rows = matches;
@@ -66,6 +75,7 @@ function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, o
     selected = Math.max(0, Math.min(newIndex, rowEls.length - 1));
     rowEls.forEach((r, i) => r.classList.toggle('selected', i === selected));
     rowEls[selected].scrollIntoView({ block: 'nearest' });
+    if(onSelect) onSelect(rows[selected].item);
   }
 
   function activate(index){
@@ -80,7 +90,7 @@ function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, o
     if(e.key === 'ArrowDown'){ e.preventDefault(); select(selected + 1); }
     else if(e.key === 'ArrowUp'){ e.preventDefault(); select(selected - 1); }
     else if(e.key === 'Enter'){ e.preventDefault(); activate(selected); }
-    else if(e.key === 'Escape'){ e.preventDefault(); close(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); cancel(); }
   });
   resultsEl.addEventListener('mousemove', (e)=>{
     const row = e.target.closest('.quick-open-row');
@@ -91,10 +101,10 @@ function createPicker({ backdropId, inputId, resultsId, getMatches, renderRow, o
     if(row) activate(Number(row.dataset.index));
   });
   backdrop.addEventListener('mousedown', (e)=>{
-    if(e.target === backdrop) close();
+    if(e.target === backdrop) cancel();
   });
 
-  return { open, close, isOpen };
+  return { open, close: cancel, isOpen, select };
 }
 
 /** Ranks `items` against `query` on `field`, best first. An empty query keeps source order. */
@@ -136,6 +146,22 @@ export function openCommandPalette(){ if(commandPalette) commandPalette.open(); 
 export function closeCommandPalette(){ if(commandPalette) commandPalette.close(); }
 export function isCommandPaletteOpen(){ return !!commandPalette && commandPalette.isOpen(); }
 
+// ---- Color Theme ----------------------------------------------------------
+
+let themePicker = null;
+/** The theme to go back to if the picker is dismissed. */
+let themeBeforePicker = null;
+
+/** As in VS Code, moving through the list tries each theme on; Escape puts the old one back. */
+export function openThemePicker(){
+  if(!themePicker) return;
+  themeBeforePicker = currentTheme();
+  themePicker.open();
+  themePicker.select(THEMES.findIndex(t => t.id === themeBeforePicker));
+}
+export function closeThemePicker(){ if(themePicker) themePicker.close(); }
+export function isThemePickerOpen(){ return !!themePicker && themePicker.isOpen(); }
+
 /** Every action the site exposes, searchable by name. `meta` is the shortcut hint. */
 const COMMAND_LIST = [
   { label: 'Go to File...', meta: '⌘P', run: openQuickOpen },
@@ -144,6 +170,7 @@ const COMMAND_LIST = [
   { label: 'View: Toggle Sidebar', meta: '⌘B', run: toggleExplorer },
   { label: 'View: Toggle Terminal', meta: '^`', run: ()=> toggleBottomPanel('terminal') },
   { label: 'View: Toggle Problems', meta: '⇧⌘M', run: ()=> toggleBottomPanel('problems') },
+  { label: 'Preferences: Color Theme', run: openThemePicker },
   { label: 'Tab: Close Editor', meta: '⌘W', run: ()=> { if(state.activeId) closeTab(state.activeId); } },
   { label: 'Tab: Close Others', run: ()=> closeOtherTabs() },
   { label: 'Tab: Close All Editors', run: closeAllTabs },
@@ -180,6 +207,20 @@ export function initPalette(){
       <span class="quick-open-row-title">${highlightIndices(m.item.label, m.indices)}</span>
       ${m.item.meta ? `<span class="quick-open-row-meta">${escapeHtml(m.item.meta)}</span>` : ''}`,
     onPick: (item)=> item.run()
+  });
+
+  themePicker = createPicker({
+    backdropId: 'themePickerBackdrop',
+    inputId: 'themePickerInput',
+    resultsId: 'themePickerResults',
+    emptyMessage: 'No matching themes',
+    getMatches: (query)=> rankByFuzzy(THEMES, query, 'label'),
+    renderRow: (m)=> `
+      <span class="quick-open-row-title">${highlightIndices(m.item.label, m.indices)}</span>
+      <span class="quick-open-row-meta">${escapeHtml(m.item.meta)}</span>`,
+    onSelect: (item)=> previewTheme(item.id),
+    onCancel: ()=> previewTheme(themeBeforePicker),
+    onPick: (item)=> setTheme(item.id)
   });
 
   document.getElementById('quickOpenBtn').addEventListener('click', openQuickOpen);

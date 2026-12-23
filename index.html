@@ -39,6 +39,9 @@
 <!-- <meta property="og:image" content="http://brunovida.si/img/website.png" />
 <link rel="image_src" href="./img/website.png" /> -->
 
+<!-- The saved colour theme (js/theme.js), applied before the first paint. -->
+<script>try { var t = localStorage.getItem('bv-theme'); if(t) document.documentElement.dataset.theme = t; } catch(e){}</script>
+
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -103,6 +106,7 @@
         <div class="explorer-menu-divider"></div>
         <button class="explorer-menu-item" id="hideExplorerBtn">Hide Explorer</button>
       </div>
+      <div class="file-marker" id="fileMarker" hidden></div>
       <div id="fileTree"></div>
       <div id="searchPanel" class="search-panel" hidden>
         <div class="search-input-row">
@@ -116,7 +120,9 @@
     <div class="explorer-resize-handle" id="explorerResizeHandle"></div>
 
     <div class="main">
+      <canvas id="glyphs" aria-hidden="true"></canvas>
       <div class="tabs" id="tabBar"></div>
+      <div class="tab-marker" id="tabMarker" hidden></div>
 
       <!-- ---- PANELS: one per file in the explorer ---- -->
       <div class="editor" id="editorArea">
@@ -679,9 +685,9 @@
 
             <div class="tools-toolbar">
               <div class="website-filters" id="webStatusFilters-websites">
-                <button class="filter-pill active" data-act="filter-websites" data-arg="websites" data-arg2="all">🌐 All</button>
-                <button class="filter-pill" data-act="filter-websites" data-arg="websites" data-arg2="live">🟢 Live</button>
-                <button class="filter-pill" data-act="filter-websites" data-arg="websites" data-arg2="offline">⚫ Offline</button>
+                <button class="filter-pill active" data-act="filter-websites" data-arg="websites" data-arg2="all">All</button>
+                <button class="filter-pill" data-act="filter-websites" data-arg="websites" data-arg2="live">Live</button>
+                <button class="filter-pill" data-act="filter-websites" data-arg="websites" data-arg2="offline">Retired</button>
               </div>
               <select class="website-company-select" id="webCompanySelect-websites" data-act-change="filter-websites-company" data-arg="websites"></select>
             </div>
@@ -1162,6 +1168,15 @@
       <input type="text" id="cmdPaletteInput" placeholder="Type a command..." autocomplete="off" spellcheck="false">
     </div>
     <div class="quick-open-results" id="cmdPaletteResults"></div>
+  </div>
+</div>
+
+<div class="quick-open-backdrop quick-open-backdrop--clear" id="themePickerBackdrop">
+  <div class="quick-open" role="dialog" aria-modal="true" aria-label="Color Theme">
+    <div class="quick-open-input-row">
+      <input type="text" id="themePickerInput" placeholder="Select Color Theme (Up/Down Keys to Preview)" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="quick-open-results" id="themePickerResults"></div>
   </div>
 </div>
 

@@ -51,7 +51,8 @@ const GUIDE_GROUPS = [
     title: 'Status Bar & Power Tools',
     items: [
       { html: '<b>Guide</b> reopens this manual any time.' },
-      { html: 'The Command Palette (see Shortcuts) lists every action the site supports, searchable by name.' }
+      { html: 'The Command Palette (see Shortcuts) lists every action the site supports, searchable by name.' },
+      { html: 'Run <b>Preferences: Color Theme</b> from the Command Palette to change the site\'s colours.' }
     ]
   }
 ];
