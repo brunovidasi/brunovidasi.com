@@ -2243,19 +2243,6 @@ body.tool-tab-lock {
   display: block;
 }
 
-.commit.featured {
-  border-left-color: var(--accent-dim);
-}
-
-.commit.featured::before {
-  background: var(--accent);
-  border-color: var(--accent);
-  width: 12px;
-  height: 12px;
-  left: -7px;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
 .commit.featured .msg {
   color: var(--accent);
 }

@@ -15,7 +15,7 @@ import { fitGameFrame, loadGameFrames } from './games.js';
 import { startBioTyping } from './boot.js';
 import { startEmailReveal, loadCaptcha } from './contact.js';
 import { renderGithubPanel } from './github.js';
-import { rippleGlyphs } from './glyphs.js';
+import { refreshGlyphs } from './glyphs.js';
 
 let lastShownPanelId = null;
 
@@ -49,7 +49,7 @@ export function showActivePanel(){
   // switch: this also runs to re-render the panel that's already showing.
   if(state.activeId !== lastShownPanelId){
     document.getElementById('editorArea').scrollTop = 0;
-    if(lastShownPanelId) rippleGlyphs();
+    if(lastShownPanelId) refreshGlyphs();
     lastShownPanelId = state.activeId;
   }
 

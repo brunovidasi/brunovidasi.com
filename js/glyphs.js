@@ -1,8 +1,7 @@
 // ==========================================================================
 // The living background: a grid of the boot rain's characters behind the
-// editor. It is blank at rest. Cells light up around the pointer, a ripple
-// runs out from the click that opened a file, and on intro.js the grid holds
-// the <BV/> mark, which dissolves as the page scrolls.
+// editor. It is blank at rest. Cells light up around the pointer, and on
+// intro.js the grid holds the <BV/> mark, which dissolves as the page scrolls.
 //
 // Only cells whose brightness changed are redrawn, and the frame loop stops
 // as soon as nothing is moving. Desktop only: on a phone the editor is as tall
@@ -20,8 +19,6 @@ const CELL_H = 10;
 /** Brightness steps; a cell is only redrawn when it moves to another step. */
 const LEVELS = 14;
 const POINTER_RADIUS = 74;
-const RIPPLE_MS = 750;
-const RIPPLE_BAND = 46;
 /** Editor width from which there is room for the mark beside the code block. */
 const MARK_MIN_WIDTH = 900;
 /** Scroll distance over which the mark dissolves. */
@@ -41,10 +38,8 @@ let width = 0, height = 0;
 /** Per cell: fading brightness, step on screen, character, and 0 / 1 white / 2 accent for the mark. */
 let energy, shown, chars, mark;
 let markOn = 0;
-let ripple = null;
 let raf = 0;
 const pointer = { x: 0, y: 0, moved: false };
-const lastPress = { x: 0, y: 0 };
 
 const randomChar = ()=> (Math.random() * CHARS.length) | 0;
 
@@ -172,7 +167,7 @@ function flip(i){
   shown[i] = -1;
 }
 
-function frame(now){
+function frame(){
   raf = 0;
   if(!cols) return;
 
@@ -182,23 +177,8 @@ function frame(now){
 
   if(pointer.moved) lightPointer();
 
-  let radius = -1;
-  if(ripple){
-    const t = (now - ripple.start) / RIPPLE_MS;
-    if(t < 1) radius = Math.max(0, t) * ripple.reach;
-    else ripple = null;
-    busy = true;
-  }
-
   for(let r = 0, i = 0; r < rows; r++){
     for(let c = 0; c < cols; c++, i++){
-      if(radius >= 0){
-        const behind = radius - Math.hypot(c * cellW - ripple.x, r * cellH - ripple.y);
-        if(behind > 0 && behind < RIPPLE_BAND && Math.random() < .3){
-          energy[i] = Math.max(energy[i], .5 * (1 - radius / ripple.reach * .6));
-          flip(i);
-        }
-      }
       let e = energy[i];
       if(e > 0){
         e = e < .03 ? 0 : e * .93;
@@ -230,19 +210,10 @@ export function revealGlyphs(){
   wake();
 }
 
-/** Another file was opened: ripple out from the click that did it. */
-export function rippleGlyphs(){
+/** Another file was opened: the mark comes with intro.js and goes with the rest. */
+export function refreshGlyphs(){
   if(!cols) return;
   if(state.activeId === 'intro') buildMark();
-  if(!calm.matches){
-    const box = main.getBoundingClientRect();
-    ripple = {
-      x: lastPress.x - box.left,
-      y: lastPress.y - box.top,
-      start: performance.now(),
-      reach: Math.hypot(width, height) + RIPPLE_BAND
-    };
-  }
   wake();
 }
 
@@ -260,10 +231,6 @@ export function initGlyphs(){
     pointer.moved = true;
     wake();
   }, { passive: true });
-  document.addEventListener('pointerdown', (e)=>{
-    lastPress.x = e.clientX;
-    lastPress.y = e.clientY;
-  }, { capture: true, passive: true });
   editor.addEventListener('scroll', ()=>{
     if(state.activeId === 'intro') wake();
   }, { passive: true });
