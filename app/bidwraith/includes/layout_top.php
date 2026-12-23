@@ -18,6 +18,11 @@ $currentPage = current_page();
     <base href="<?= htmlspecialchars(app_path()) ?>">
     <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
     <link rel="stylesheet" href="<?= asset_url('assets/css/style.css') ?>">
+    <?php /* Visitors on the signed-out pages, counted without cookies in Vidasi app's Care. Never the signed-in
+      ones: their titles name auctions and accounts. Only on the live site, not on anyone else's copy. */ ?>
+    <?php if (!$user && ($_SERVER['HTTP_HOST'] ?? '') === 'app.brunovidasi.com'): ?>
+        <script defer src="https://app.vidasi.dev/count.js"></script>
+    <?php endif; ?>
 </head>
 <body>
 <header class="masthead<?= $user ? ' has-nav' : '' ?>">

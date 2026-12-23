@@ -43,6 +43,7 @@
 		}
 	</script>
 	
+<?php $this->load->view('includes/count'); ?>
 </head>
 
 <body onload="blink();" ondragstart="return false" oncontextmenu="return false" onselectstart="return false" class="touch" data-twttr-rendered="true">

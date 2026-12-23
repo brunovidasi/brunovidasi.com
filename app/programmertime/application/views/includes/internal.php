@@ -78,6 +78,7 @@
 		</script>
 	<?php } ?>
 
+<?php $this->load->view('includes/count'); ?>
 </head>
 
 <body <?php if(!$this->session->flashdata("just_logged_in")){ echo 'onload="blink();"'; }?>>

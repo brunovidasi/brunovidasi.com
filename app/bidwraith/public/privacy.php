@@ -29,6 +29,9 @@ require __DIR__ . '/../includes/layout_top.php';
         your scheduled bid amounts, and the outcome of each bid attempt.</li>
     <li><strong>IP address:</strong> the address you saved each bid from, sent to eBay
         with that bid because eBay requires it.</li>
+    <li><strong>Visits:</strong> the pages opened while signed out (like this one) are counted, with
+        the site that linked to them, the rough location and network, and the kind of device. No cookie
+        is set for it, the IP address isn't kept, and pages seen while signed in aren't counted.</li>
 </ul>
 
 <h2>Email</h2>
