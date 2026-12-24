@@ -11,7 +11,7 @@
     "description": "The app Vidasi runs on: prospects, quotes, agreements, projects, tickets, timesheets, invoices and support in one place, with a portal where clients follow their own work.",
     "extendedDescription": "It follows a job from the first enquiry to the last payment. A quote accepted online can start the project and its agreement, which is signed electronically in the app; tickets move across a sprint board with a timer attached; logged hours become invoices that clients pay by card through Stripe. It also answers email, social messages and website chats, watches clients' sites for downtime and expiring domains, keeps passwords in an encrypted vault, and lets AI assistants such as Claude work in it over MCP. It installs on a phone as a PWA and still takes time entries offline. Written in PHP 8.3 with no framework, and tested on every push. The screenshot shows made-up demo data.",
     "logo": "img/clients/vidasi.svg",
-    "screenshot": "img/screenshots/vidasi-app.webp",
+    "screenshot": "img/screenshots/vidasi-app-today.webp",
     "github": "",
     "company": "Vidasi",
     "tech": ["PHP", "MySQL", "JavaScript", "PWA", "Stripe", "MCP", "PHPUnit"]
